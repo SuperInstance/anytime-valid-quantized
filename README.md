@@ -24,6 +24,8 @@ it is withdrawn and stated plainly in the draft rather than repeated.
 | `guard-order/lean/GuardOrder.lean` | the pointwise core of the guard-order theorem, in Lean 4 + Mathlib | **machine-checked** (exit 0; axioms `[propext, Classical.choice, Quot.sound]`; no `sorryAx`) |
 | `guard-order/verifier/` | standard-library Python verifier for the same contract on the E2M1 grid | **44 tests pass** |
 | `guard-order/guard-order-lean.md` | the record: what was formalized, real elaboration output, what it does and does not establish | reference |
+| `nvfp4-transport/` | the **transport / storage / replay harness**: the guarded NVFP4 codec, the 4.5-bit wire format, the replay path and the certification harness (`certify.py`), with its transcript in `results/` | **37 tests pass**; measurements in `nvfp4-transport-harness.md` |
+| `nvfp4-transport-harness.md` | the report for the harness: real numbers (error distribution, validity on nulls, replay determinism, exactness regime), the draft-tag changes it forces, and its limitations | reference |
 
 The upstream repository for the lemma is <https://github.com/SuperInstance/guard-order>; this
 repository republishes it alongside the draft for convenience.
@@ -49,6 +51,9 @@ code path, or a table-driven codec is all covered.
 # Python verifier (no dependencies beyond the standard library + pytest)
 cd guard-order/verifier && python3 -m pytest -q test_guard_order.py
 
+# the transport / storage / replay harness (standard library only)
+cd nvfp4-transport && python3 -m pytest -q && python3 certify.py
+
 # Lean (needs elan, Lean 4.34.1, Mathlib at the pinned rev)
 cd guard-order/lean && lake env lean GuardOrder.lean
 ```
@@ -72,8 +77,14 @@ online-cost claim fails on the reference example.
 
 ## What is *not* here
 
-The codec, the screening pass, the certification pass and every replay-performance measurement
-**do not exist yet**. The draft says so, in a table, with the order of work. Nothing in this
-repository should be read as a claim that a 4-bit e-value pipeline has been built.
+The **codec exists now**, as a standard-library Python reference implementation under
+`nvfp4-transport/` (the E-domain wire format of §6.5 of the draft: 4.5 bits/element, a
+power-of-two global scale, an E4M3 per-block scale that doubles as the error certificate, and a
+replay path that reconstructs the transported values bit-exactly). What **does not** exist: a
+crate, a device kernel, the log-domain LNVFP4 format of §3.1, the screening pass, the
+certification pass, the Fischer–Ramdas subset-replay pass, a second device, and every
+**replay-performance** measurement — the replay-speedup claim stays conjectured. The draft says
+so, in a table, with the order of work. Nothing in this repository should be read as a claim
+that a 4-bit e-value *testing* pipeline has been built.
 
 MIT.

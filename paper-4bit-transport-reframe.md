@@ -7,8 +7,12 @@
 **Status:** this is a *revised draft*, not a paper with results. Every numeric claim below is
 either (a) a hand-computation that is printed in full so a reader can check it, (b) output
 reproduced verbatim from a named harness, or (c) marked as an open conjecture. The machine-checked
-core (the guard-order lemma) is **proved and published**; the codec, the replay harness and the
-throughput measurements do not exist yet.
+core (the guard-order lemma) is **proved and published**. As of 2026-12-29 (late) the **codec,
+the wire format, the replay path and their certificates exist** as a standard-library Python
+reference implementation, with measurements (`reports/nvfp4-transport-harness.md`, harness at
+`~/fleet-handoff/data/nvfp4-transport/`). What still does **not** exist: a device kernel, the
+screen/certify split of §6.2, the Fischer–Ramdas subset-replay pass, a second device, and every
+replay-*performance* measurement.
 
 **Claim legend — used on every claim in this document:**
 
@@ -25,7 +29,8 @@ harness `verify.py`, transcript in its §7), `reports/nvfp4-experiments.md` (E0/
 `e0e1e2.py`, `e0_gpu.cu`), `reports/paper-4bit-closed-testing.md` (the skeleton this revises),
 `reports/nvfp4-math-synergy.md` (the ideation memo), `reports/literature-nvfp4-novelty.md` (the
 novelty scan), `reports/guard-order-lean.md` + `~/guard-order` (the Lean formalisation and its
-44-test numerical verifier).
+44-test numerical verifier), `reports/nvfp4-transport-harness.md` (the transport/storage/replay
+harness of §6.5 and its transcript).
 
 ---
 
@@ -359,10 +364,15 @@ the E2M1 binade midpoint `x = 5` where the RNE half-step is 1.0. The block scale
 representable range: plain E2M1 saturates `|ln E| > 6` (max error 13.96 here, unbounded in
 general), whereas the block scale reaches `448·6` per block.
 
-**Absolute error, stated as the paper's own claim.** For a block with effective scale `s`, the
-**absolute** error of any E2M1 quantiser on that block is bounded by `s` (`Δ_i ≤ 2s` for the
-interval, and `|error| ≤ s` for a round-to-nearest code against the mathematical value). This is
-the form the certificate takes: *absolute*, per block, not relative.
+**Absolute error, stated as the paper's own claim — and corrected (2026-12-29).** For a block with
+effective scale `s`, the **absolute** error of a *round-to-nearest* E2M1 code is bounded by `s`
+(half the worst E2M1 grid gap, which is `2s`). The only validity-safe quantiser is the
+**floor**, and the floor lands in `[grid, grid + gap)`, so its bound is the **grid gap `2s`**,
+not `s`. **[MEASURED]** The transport harness (§6.5) measures, over 65 536 elements in 4 096
+blocks, `error/s`: mean `0.604050`, p50 `0.461735`, p90 `1.432339`, p99 `1.943596`, max
+`1.999869` — **0 elements above `2s`, 11 371 above `s`.** The certificate this paper claims
+is therefore the **interval containment** of Lemma A (`Δ_i ≤ 2s`); the scalar bound `s` is
+quoted only for RNE, which §7.5 shows is a validity hazard and which this pipeline does not use.
 
 **[PROVED]** The scale choice never affects validity, only loss: for any `s > 0`,
 `q↓_s(x) = s·max{g : s·g ≤ x} ≤ x`. A too-small scale saturates at the top code `6s` — a
@@ -635,8 +645,13 @@ an available mechanism. The one genuinely available mechanism today is `tick-tap
 bit-identical post-hoc subset bounds. *Attack:* the wire is deterministic by construction (max-based
 scales, downward quantiser, power-of-two global scale), so the only risk is that the *decoded*
 value depends on association order or on a reciprocal — both of which §3.3 rules out by
-construction. *Status:* **conjecture**, because the codec does not exist and no two-device
-comparison has been run.
+construction. *Status:* **narrowed, not killed.** **[MEASURED]** the codec now exists (§6.5): the
+same input gives identical wire bytes and an identical SHA-256 in 200/200 rounds, and replay
+reconstructs the transported values exactly (200/200); a single flipped code bit is detected and
+localised. What remains conjectural is the **two-device** half and the post-hoc subset bound
+(the subset-replay pass is not implemented), so this stays **[CONJECTURED]** for the
+cross-device and subset-bound claims and becomes **[MEASURED]** for the single-device byte-level
+determinism claim.
 
 ### 6.4 What the paper claims, precisely
 
@@ -644,9 +659,9 @@ comparison has been run.
 |---|---|
 | A 4-bit log-domain e-value wire format whose per-block scale is a rigorous per-element absolute error certificate | **[MEASURED]** (E2: worst ratio exactly 1.0000; mean abs error 0.2861 at 4.5 bits/elem) |
 | The guard-order contract governing how the wire may be consumed | **[PROVED]** (written proof) and **[PROVED — machine-checked]** (Lean, exit 0, no `sorryAx`) |
-| The wire is validity-preserving end-to-end, when the codec obeys §3.2 | **[PROVED]** conditional on Lemma A + §3.2, which are **[PROVED]**; the *implementation* is unbuilt |
-| Post-hoc subset replay over a transported history is bit-identical to exact replay | **[PROVED]** as an argument; **[OPEN]** as an implementation (no codec, no screen, no certification pass, no K1/K2) |
-| The 4-bit representation is 14× denser than binary64 | **[ARITH]** (4.5 vs 64 bits/element) |
+| The wire is validity-preserving end-to-end, when the codec obeys §3.2 | **[PROVED]** conditional on Lemma A + §3.2, which are **[PROVED]**; **[MEASURED]** on the reference implementation of §6.5 (0 contract violations in 60 000 transported elements; `E[transported] ≤ 1` on every null measured) |
+| Post-hoc subset replay over a transported history is bit-identical to exact replay | **[PROVED]** as an argument; **[MEASURED]** for the codec/replay half (§6.5: 200/200 byte-identical wires, 200/200 reconstruction-identical replays); **[OPEN]** for the subset-replay half (no screen, no certification pass, no K1/K2) |
+| The 4-bit representation is 14× denser than binary64 | **[MEASURED]** (a real 10⁶-element wire is 562 542 bytes = 4.5003 bits/element, 14.2× vs binary64) |
 | "Fits in L2" / "10⁵–10⁶ hypotheses on a Jetson-class box" | **[CONJECTURED]** — the novelty scan explicitly flags the systems claim as unvalidated; no measurement exists |
 | Replay is faster than binary64 replay | **[OPEN]** — kill test K6, not run |
 
@@ -657,6 +672,49 @@ branch-heavy, and the certification pass must still fetch exact values for ambig
 (§5 shows that in the flagship regime this is nearly every index). If the certification pass
 dominates, the speedup is negligible regardless of density. **This is the conjecture most likely to
 die**, and it must be killed by measurement before submission.
+
+---
+
+### 6.5 The transport harness: what now exists, and what it measured
+
+**[MEASURED]** A standard-library Python reference implementation of the
+transport, the wire format, the replay path and their certificates now exists:
+`reports/nvfp4-transport-harness.md` (report + verbatim transcript) and
+`~/fleet-handoff/data/nvfp4-transport/` (source of truth; also published in
+this repository under `nvfp4-transport/`). **37 tests pass.**
+
+**Scope, stated exactly.** The harness transports e-values in the **E-domain**
+with a *multiplicative* per-block scale — the domain in which the guard-order
+contract applies (this draft's §2.7 design rule: the contract is stated on
+`E = exp(ℓ)`). It is **not** the log-domain LNVFP4 format of §3.1, whose
+two-level additive shift, out-of-band ±∞ flags and (still open) downward
+log-domain guard remain unimplemented.
+
+The pipeline is the guard-order order of Theorem 1 / Corollary 1(a):
+
+```
+H = max( c , q_down_s( affine_guard_down(E) ) ),      0 <= c <= eps
+```
+
+with the guard computed in exact rationals and rounded **down** to binary64
+(§3.3), the floor onto the E2M1 grid `s*G` with `s = s_block·2^e` (`s_block` an
+E4M3 byte, `2^e` a power-of-two global scale), and the clamp applied last and
+carried in the wire header.
+
+| Measurement | Result |
+|---|---|
+| Pointwise contract `H ≤ (1−ε)E + ε` | **0 violations** in 60 000 elements (`ε ∈ {0.05, 0.25, 0.5}`); the guard never exceeds the exact affine guard (0/6 000) |
+| Per-block error / scale | mean `0.604050`, p50 `0.461735`, p90 `1.432339`, p99 `1.943596`, max `1.999869`; **0 above `2s`**, 11 371 above `s` (⇒ the certificate is `Δ ≤ 2s`, see §3.3) |
+| Validity, boundary null `E ∈ {0,2}` | `E[E]=0.9965`, `E[transported]=0.9662343750` ≤ 1 |
+| Validity, `E ~ Exp(1)` | `E[E]=0.9973189884`, `E[transported]=0.8501746094` ≤ 1 |
+| Validity, `E ~ U(0,2)` | `E[E]=1.0028503685`, `E[transported]=0.8432234375` ≤ 1 |
+| Validity, boundary null family `E ∈ {0,x}`, `P(E=x)=1/x` | `E[transported] ≤ 0.9833333333` for `x ∈ {0.5,1,1.75,2,2.75,3,3.75}` |
+| Bare-clamp counterexample | naive `max(ε,q↓(E))` gives `1+ε/2` exactly (`1.025`, `1.125`, `1.25` for `ε ∈ {0.05,0.25,0.5}`); guarded gives `0.9625`, `0.96875`, `1.0` |
+| Replay determinism | 200/200 identical wire bytes, 200/200 identical SHA-256, 200/200 `replay(bytes) == transport(input)`; a single flipped code bit is detected and localised |
+| Decode exactness | **0 of 4 064** (E2M1 code, E4M3 scale) pairs inexact in binary64 and in binary32 |
+| Exactness regime | `m ≤ 116 509` holds (0/20 000 random blocks, 0 order disagreements); first failure at `m = 116 510` with `4S = 2²⁴+1` and error `−1/4` |
+| Wire size | 10⁶ elements → 562 542 bytes = **4.5003 bits/element** (14.2× vs binary64) |
+| Codec throughput | 48 008 elements/s transport (host Python, exact-rational arithmetic) — **not** a device claim and **not** a replay-speedup measurement (K6 stays open) |
 
 ---
 
@@ -817,7 +875,7 @@ exact** — and within a block, §4.1 shows it *is* exact.
 | 8 | Sequential version: `(H_t)` is a sequential e-value stream; Ville applies | **[PROVED]** | §2.6, Theorem 2 |
 | 9 | The expectation corollary `E[H] ≤ 1` in Lean | **[OPEN]** | needs `MeasureTheory.integral` monotonicity |
 | 10 | The §7 counterexamples as Lean `example`s | **[OPEN]** | next formalisation step |
-| 11 | Per-block absolute error bounded by the block scale; certificate is free | **[MEASURED]** | E2: worst ratio 1.0000, mean abs err 0.2861 |
+| 11 | Per-block absolute error bounded by the block scale; certificate is free | **[MEASURED]**, and **corrected** | E2 (RNE, log domain): worst ratio 1.0000, mean abs err 0.2861. For the **floor** pipeline (§6.5) the bound is the E2M1 grid gap `2s`: max ratio 1.999869, 0 elements above `2s`, 11 371 above `s` |
 | 12 | Block-local binary32 exactness for `m ≤ 116 509` | **[PROVED]** | §4.1, Prop 4 (tight) |
 | 13 | First failure at `m = 116 510` | **[MEASURED]** | §4.1, `4S = 16 777 217`, error `−1/4` |
 | 14 | E0's first-rounding constants (`1 864 137`, `5 592 407`) | **[OPEN] — unreconciled** | §4.2; do not quote beside (12) |
@@ -827,16 +885,24 @@ exact** — and within a block, §4.1 shows it *is* exact.
 | 18 | Reciprocal-multiply floor breaks validity | **[MEASURED]** | §7.4, 162/882 pairs |
 | 19 | RNE anywhere is a validity hazard | **[MEASURED]** | §7.5, three two-point nulls |
 | 20 | `max(ε, q↓(E))` fails; guarded pipeline passes | **[MEASURED]** | §7.1, 5/4 vs 1 |
+| 20b | The same counterexample, reproduced from the transport implementation | **[MEASURED]** | §6.5: naive `1+ε/2` for `ε ∈ {0.05,0.25,0.5}`; guarded `0.9625 / 0.96875 / 1.0` |
 | 21 | Online-cost claim of the previous draft | **WITHDRAWN — false on the reference example** | §5, arithmetic printed in full |
 | 22 | Screen/certify two-pass inherits the exact guarantee | **[PROVED]** as an argument; **[OPEN]** as an implementation | §6.2 |
 | 23 | tick-tape is the replay mechanism available today | **[MEASURED]** (crate exists, published) | §6.3 |
 | 24 | determinism-cert as the formal certificate host | **[OPEN]** — spec-only, no runnable implementation, PyPI name blocked | §6.3 |
-| 25 | Replay determinism across devices | **[CONJECTURED]** | Conjecture 6, §6.3 |
+| 25 | Replay determinism across devices | **[MEASURED]** single-device byte level; **[CONJECTURED]** across devices | §6.5: 200/200 identical wires and reconstruction-identical replays; §6.3 |
 | 26 | 4-bit replay faster than binary64 replay | **[CONJECTURED]** — likely to die | Conjecture 7, §6.4 |
 | 27 | "Fits in L2" / "10⁵–10⁶ hypotheses on a Jetson-class box" | **[CONJECTURED]** — explicitly unvalidated in the novelty scan | §6.4 |
 | 28 | SeqE-Guard monotonicity `d̂ ≤ d` | **NOT ASSERTED** — pre-committed to drop | previous draft, pre-registered K7 |
 | 29 | A provably downward log-domain guard | **[OPEN]** | §2.7 |
 | 30 | FP4 MMA reachable on Thor (`tcgen05.mma`) | **[OPEN]** | §1; ptxas rejects `mma.sync` FP4 on sm_110 |
+| 31 | The NVFP4 e-value codec, wire format and replay path exist as a reference implementation | **[MEASURED]** | §6.5; 37 tests pass |
+| 32 | The transported stream satisfies the pointwise contract on every element | **[MEASURED]** | §6.5: 0 violations in 60 000 elements |
+| 33 | `E[transported] ≤ 1` on boundary nulls and on sampled nulls | **[MEASURED]** | §6.5 |
+| 34 | The decode is exact for all 4 064 (code, scale) pairs | **[MEASURED]** | §6.5 |
+| 35 | A single-bit wire corruption is detected and localised | **[MEASURED]** | §6.5 |
+| 36 | The wire is 4.5003 bits/element on a real 10⁶-element stream | **[MEASURED]** | §6.5 |
+| 37 | The log-domain LNVFP4 format of §3.1 (additive shift, out-of-band ±∞) | **[OPEN]** | the harness transports the **E-domain** (§6.5); the log-domain format is unbuilt |
 
 ---
 
@@ -853,29 +919,42 @@ exact** — and within a block, §4.1 shows it *is* exact.
   `~/push-work/synergy/experiments/theory-sim/`.
 - **The E0/E1/E2 harnesses** — `e0e1e2.py` and `e0_gpu.cu` at
   `~/push-work/synergy/experiments/`.
+- **The transport harness** — the codec, the wire format, the replay path and
+  their certificates, in standard-library Python: `~/fleet-handoff/data/nvfp4-transport/`
+  (source of truth) and `nvfp4-transport/` in this repository; report
+  `reports/nvfp4-transport-harness.md`, transcript in its §4. **37 tests pass.**
 - **`seqe-guard`** (crates.io) — the exact procedure, `guard_log_e`, the Example-2 test asserting
   the exact bound **337**, simulations, and the post-hoc subset query this paper accelerates.
 - **`tick-tape`** (crates.io, 0.1.0) — the replay substrate (§6.3).
 
 **[OPEN — what does not exist]**
 
-- **The LNVFP4 codec.** No code, no spec, no crate.
+- **The LNVFP4 codec as a device artefact.** A standard-library Python reference
+  implementation of the codec, the wire format and the replay path now exists (§6.5), and the
+  **E-domain** transport it implements is measured. What does **not** exist: a crate, a device
+  kernel, a conformance test against `cvt.rn`/`cvt.rz`, and the **log-domain** format of §3.1
+  (additive shift, out-of-band ±∞ flags, and its still-open downward log-domain guard).
 - **The screening pass, the three-way rule, the interval arithmetic, the pop-decidability test.**
   Design, not implementation.
 - **The certification pass** and the exact-store layout.
 - **E0/E1/E2 as *this* paper's experiments.** The harnesses exist and were run for the theory note;
-  they are not this paper's measurements, and the codec they would exercise does not exist.
-- **Every performance number for the replay claim.** "14× denser" is arithmetic; "fits in L2" and
-  "replay is faster" are unmeasured.
+  they are not this paper's measurements. The **transport** experiment of §6.5 *is* this paper's
+  measurement; the screen/certify experiment is still missing.
+- **Every performance number for the replay claim.** "14× denser" is now measured on a real wire
+  (4.5003 bits/element); the codec's host-Python throughput is measured; but "fits in L2" and
+  "replay is faster" (kill test K6) are **unmeasured** — the subset-replay pass does not exist.
 - **A second device.** The determinism certificate's own spec requires two; the fleet has one Thor.
 - **Any formal statement about the codec.** The Lean work covers the *contract*, not the *code*.
 
-**Order of work (unchanged from the previous draft, and it is the right order).** E0 (quantiser
+**Order of work (updated, and the order is unchanged).** E0 (quantiser
 conformance: device `cvt` vs host emulation over the exhaustive 65 536-pattern half table plus
 float edge cases, with a control that must fail) and E1 (block-local exactness against an `i32`
-oracle) come first — they validate the codec's semantics the certificate leans on. Only then the
-codec, the screen and the certification pass, then K1/K2 before any performance measurement.
-**Do not measure performance before K1 and K2 are green.**
+oracle) come first — they validate the codec's semantics the certificate leans on. The **codec
+now exists** as a Python reference implementation (§6.5), and the **transport half of K1**
+(interval containment, `Δ ≤ 2s`) is **green**: 0 violations in 65 536 elements. What is still
+missing is the **screen**, the **certification pass**, the **device conformance test (E0)**, and
+therefore the full K1/K2. **Do not measure replay performance before K1 and K2 are green** — the
+codec throughput in §6.5 is a codec measurement, not a replay measurement.
 
 ---
 
@@ -921,7 +1000,13 @@ reframed accordingly.
 > boundary null (`max(ε, floor(E))` inflates the expectation by exactly `ε/2`; the guarded
 > pipeline is tight). We then show that the per-block scale of an NVFP4-style format is not
 > overhead but *the certificate*: it bounds every element's absolute error at 12.5 % overhead, and
-> the bound is attained. We report the tight block-local exactness bound (`m ≤ 116 509`, first
+> the bound is attained. We build the codec, the wire format and the replay path as a reference
+> implementation and measure what the draft previously marked as not-yet-existing: the pointwise
+> contract holds on every transported element, the per-block error stays inside the grid-gap
+> bound, validity survives on boundary and sampled nulls, the naive bare-clamp pipeline fails on
+> the same null where the guarded one is tight, and the same input yields the same bytes and the
+> same reconstruction (a single-bit corruption is detected and localised). The replay-*speedup*
+> claim stays conjectured. We report the tight block-local exactness bound (`m ≤ 116 509`, first
 > failure at `116 510`) and correct the log-versus-relative error confusion that the prior
 > literature's phrasing invites. We frame the result as **transport, storage and replay** of
 > e-values, not as an online accelerator: we show by exact arithmetic that the online-cost claim
@@ -942,8 +1027,11 @@ reframed accordingly.
    the transport framing has no demonstration and the paper has no systems claim.
 3. **Complete the Lean formalisation**: the expectation corollary (needs
    `MeasureTheory.integral` monotonicity) and the §7 counterexamples as `example`s.
-4. **Build the codec** and run K1 (interval containment, must be zero violations) and K2
-   (two-pass output identical to exact `seqe-guard`) before any performance measurement.
+4. **Finish the codec story**: the Python reference implementation and the transport half of K1
+   (interval containment, zero violations) are done (§6.5); what remains is the device
+   conformance test (E0), the screen and certification pass, the full K1/K2 (two-pass output
+   identical to exact `seqe-guard`) and the log-domain format of §3.1 — before any *replay*
+   performance measurement.
 5. **Verify the six unverified citations** in §10, or drop them.
 6. **Resolve the crate version discrepancy** (`seqe-guard` 0.1.2 vs 0.1.3; `e-process` 0.1.3 vs
    0.1.4) before the paper cites a version.

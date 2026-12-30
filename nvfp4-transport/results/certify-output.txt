@@ -1,0 +1,117 @@
+
+==============================================================================
+NVFP4 E-VALUE TRANSPORT -- CERTIFICATION TRANSCRIPT
+==============================================================================
+  harness : /home/caseydigennaro/fleet-handoff/data/nvfp4-transport/certify.py
+  python  : 3.12.3
+  seed    : 20261229
+  numpy   : not required (standard library only)
+
+==============================================================================
+A. THE POINTWISE CONTRACT  H <= (1-eps)*E + eps
+==============================================================================
+  eps=0.05  elements=20000  violations=0  worst excess=0
+  eps=0.25  elements=20000  violations=0  worst excess=0
+  eps=0.50  elements=20000  violations=0  worst excess=0
+  guard computed with directed (downward) rounding: violations = 0
+
+==============================================================================
+B. THE PER-BLOCK ABSOLUTE ERROR CERTIFICATE
+==============================================================================
+  blocks=4096  elements=65536
+  |guarded - decoded| : mean=0.159441  max=0.562334
+  error / block scale : mean=0.604050  p50=0.461735  p90=1.432339  p99=1.943596  max=1.999869
+  elements with error/scale > 2 (grid gap bound) : 0
+  elements with error/scale > 1 (the RNE bound)   : 11371
+
+==============================================================================
+C. VALIDITY PRESERVATION  E[transported] <= 1
+==============================================================================
+  boundary_two_point E[E]=0.9965000000  E[transported]=0.9662343750  valid=True
+  exp_mean1          E[E]=0.9973189884  E[transported]=0.8501746094  valid=True
+  uniform_0_2        E[E]=1.0028503685  E[transported]=0.8432234375  valid=True
+  two-point boundary null family  E in {0,x}, P(E=x)=1/x  (E[E]=1 exactly):
+    x=0.5    E[transported]=0.9687500000  valid=True
+    x=1.0    E[transported]=0.9375000000  valid=True
+    x=2.0    E[transported]=0.9687500000  valid=True
+    x=3.0    E[transported]=0.9791666667  valid=True
+    x=1.75   E[transported]=0.9642857143  valid=True
+    x=2.75   E[transported]=0.9772727273  valid=True
+    x=3.75   E[transported]=0.9833333333  valid=True
+
+==============================================================================
+D. THE BARE-CLAMP COUNTEREXAMPLE  max(eps, floor(E))
+==============================================================================
+  naive   max(eps, q_down(E))      E[.] = 5/4   valid=False
+  eps=0.05  naive E[.]=1.0250000000 (invalid)   guarded E[.]=0.9625000000 (valid=True)
+  eps=0.25  naive E[.]=1.1250000000 (invalid)   guarded E[.]=0.9687500000 (valid=True)
+  eps=0.50  naive E[.]=1.2500000000 (invalid)   guarded E[.]=1.0000000000 (valid=True)
+
+==============================================================================
+E. REPLAY DETERMINISM
+==============================================================================
+  200 rounds, 512 elements each: identical bytes 200/200, identical SHA-256 200/200, replay == transport 200/200
+  negative control: one flipped code bit -> compare_wires reports first differing element = 0
+
+==============================================================================
+F. THE EXACTNESS REGIME  m <= 116509
+==============================================================================
+  144*116509 = 16777296   smallest odd reduction available = 135   2^24 = 16777216
+  even case impossible (144*m < 2*(2^24+1)) : True
+  odd case impossible (reduction budget 79 < 135) : True
+  largest odd 4S reachable = 16777161  <  2^24 : True
+  20000 random 16-element blocks, 2 summation orders each: f32 != exact 0, order disagreements 0, max|4S| = 3252
+  m=116509 : 4S = 16777073  odd part 16777073  f32 = 4194268.25  exact? True  f32 error 0
+  m=116510 : 4S = 16777217  odd part 16777217  f32 = 4194304.0  exact? False  f32 error -1/4
+
+==============================================================================
+G. WHAT GOES ON THE WIRE
+==============================================================================
+  elements           : 1000000
+  wire bytes         : 562542
+  bits per element   : 4.5003
+  binary64 would be  : 64.0000 bits/element (14.2x more)
+  SHA-256 of wire    : 00bfc3d56643f9f0edc17e89b6234e82c646a89800bb8427ef243e1e5de729a9
+
+==============================================================================
+H. DECODE EXACTNESS  code * s_block * 2^e
+==============================================================================
+  4064 (E2M1 code, E4M3 scale) pairs: inexact in binary64 0, inexact in binary32 0
+
+==============================================================================
+I. CODEC THROUGHPUT  (host Python, this harness only)
+==============================================================================
+  200000 elements: transport 4.166 s (48008 elements/s), serialize 0.014 s, replay 0.651 s
+  wire 112542 bytes = 4.5017 bits/element = 7.98 MB/s of payload written
+
+==============================================================================
+SUMMARY OF CERTIFIED RESULTS
+==============================================================================
+  [MEASURED] pointwise contract H <= (1-eps)E + eps holds on every transported element
+  [MEASURED] the implemented guard never exceeds the exact affine guard
+  [MEASURED] per-block absolute error of the floor quantiser is bounded by the E2M1 grid gap 2*s
+  [MEASURED] the per-block scale is a per-element absolute error certificate (interval containment)
+  [MEASURED] E[transported] <= 1 on the null boundary_two_point
+  [MEASURED] E[transported] <= 1 on the null exp_mean1
+  [MEASURED] E[transported] <= 1 on the null uniform_0_2
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,0.5}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,1.0}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,2.0}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,3.0}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,1.75}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,2.75}
+  [MEASURED] E[transported] <= 1 on the boundary null E in {0,3.75}
+  [ARITH   ] the bare clamp max(eps, floor(E)) is NOT an e-value on the boundary null E in {0,2}
+  [MEASURED] the guarded pipeline passes the boundary null that the bare clamp fails
+  [MEASURED] the guarded pipeline passes the boundary null that the bare clamp fails
+  [MEASURED] the guarded pipeline passes the boundary null that the bare clamp fails
+  [MEASURED] same input -> identical bytes -> identical reconstruction (replay determinism)
+  [MEASURED] a single-bit change in the wire is detected and localised (first differing element)
+  [ARITH   ] block-local binary32 exactness holds for m <= 116509 (the bound is arithmetic)
+  [MEASURED] random 16-element blocks accumulate exactly in binary32 under two summation orders
+  [MEASURED] the first failure of block-local binary32 exactness is at m = 116510
+  [MEASURED] the wire is 4.5 bits per element (4-bit codes + 1 E4M3 scale byte per 16 elements)
+  [MEASURED] the decode code*s_block*2^e is exact for every (code, scale) pair, so the replayed value is the transported value
+  [MEASURED] codec throughput of this Python harness (transport/serialize/replay), measured on this box
+
+  results written to /home/caseydigennaro/fleet-handoff/data/nvfp4-transport/results/certify-results.json

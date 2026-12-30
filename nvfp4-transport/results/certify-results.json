@@ -1,0 +1,290 @@
+{
+  "results": [
+    {
+      "claim": "pointwise contract H <= (1-eps)E + eps holds on every transported element",
+      "detail": "the guard is computed in exact rationals and rounded DOWN to binary64",
+      "tag": "MEASURED",
+      "value": {
+        "elements_per_eps": 20000,
+        "eps": [
+          0.05,
+          0.25,
+          0.5
+        ],
+        "violations": 0
+      }
+    },
+    {
+      "claim": "the implemented guard never exceeds the exact affine guard",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "checks": 6000,
+        "violations": 0
+      }
+    },
+    {
+      "claim": "per-block absolute error of the floor quantiser is bounded by the E2M1 grid gap 2*s",
+      "detail": "the floor lands in [grid, grid+gap) with gap <= 2*s; the paper's '<= s' figure is the RNE bound and RNE is invalid for e-values",
+      "tag": "MEASURED",
+      "value": {
+        "elements": 65536,
+        "max_error_over_scale": 1.9998688909333344,
+        "mean_error_over_scale": 0.6040496611467778,
+        "p50": 0.461735024319492,
+        "p90": 1.4323392659473306,
+        "p99": 1.9435956171055335,
+        "violations_of_1s": 11371,
+        "violations_of_2s": 0
+      }
+    },
+    {
+      "claim": "the per-block scale is a per-element absolute error certificate (interval containment)",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "bound": 2.0,
+        "max_error_over_scale": 1.9998688909333344
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the null boundary_two_point",
+      "detail": "n=20000 elements, blocks of 16, eps=0.25",
+      "tag": "MEASURED",
+      "value": {
+        "mean_input": 0.9965,
+        "mean_transported": 0.966234375,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the null exp_mean1",
+      "detail": "n=20000 elements, blocks of 16, eps=0.25",
+      "tag": "MEASURED",
+      "value": {
+        "mean_input": 0.9973189884364965,
+        "mean_transported": 0.850174609375,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the null uniform_0_2",
+      "detail": "n=20000 elements, blocks of 16, eps=0.25",
+      "tag": "MEASURED",
+      "value": {
+        "mean_input": 1.0028503684992425,
+        "mean_transported": 0.8432234375,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,0.5}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.96875,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,1.0}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.9375,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,2.0}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.96875,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,3.0}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.9791666666666666,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,1.75}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.9642857142857142,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,2.75}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.9772727272727273,
+        "valid": true
+      }
+    },
+    {
+      "claim": "E[transported] <= 1 on the boundary null E in {0,3.75}",
+      "detail": "exact rational expectation",
+      "tag": "MEASURED",
+      "value": {
+        "mean_transported": 0.9833333333333334,
+        "valid": true
+      }
+    },
+    {
+      "claim": "the bare clamp max(eps, floor(E)) is NOT an e-value on the boundary null E in {0,2}",
+      "detail": "E[f] = 1 + eps/2 exactly",
+      "tag": "ARITH",
+      "value": {
+        "eps": 0.5,
+        "expectation": "5/4",
+        "valid": false
+      }
+    },
+    {
+      "claim": "the guarded pipeline passes the boundary null that the bare clamp fails",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "eps": 0.05,
+        "guarded_expectation": 0.9625,
+        "naive_expectation": 1.025
+      }
+    },
+    {
+      "claim": "the guarded pipeline passes the boundary null that the bare clamp fails",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "eps": 0.25,
+        "guarded_expectation": 0.96875,
+        "naive_expectation": 1.125
+      }
+    },
+    {
+      "claim": "the guarded pipeline passes the boundary null that the bare clamp fails",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "eps": 0.5,
+        "guarded_expectation": 1.0,
+        "naive_expectation": 1.25
+      }
+    },
+    {
+      "claim": "same input -> identical bytes -> identical reconstruction (replay determinism)",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "elements_per_round": 512,
+        "identical_bytes": 200,
+        "identical_sha256": 200,
+        "replay_equals_transport": 200,
+        "rounds": 200
+      }
+    },
+    {
+      "claim": "a single-bit change in the wire is detected and localised (first differing element)",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "first_differing_element": 0
+      }
+    },
+    {
+      "claim": "block-local binary32 exactness holds for m <= 116509 (the bound is arithmetic)",
+      "detail": "",
+      "tag": "ARITH",
+      "value": {
+        "even_case_impossible": true,
+        "largest_odd_numerator_reachable": 16777161,
+        "m": 116509,
+        "odd_case_impossible": true,
+        "two_to_24": 16777216
+      }
+    },
+    {
+      "claim": "random 16-element blocks accumulate exactly in binary32 under two summation orders",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "blocks_checked": 20000,
+        "f32_vs_exact_mismatches": 0,
+        "max_abs_4S_numerator": 3252,
+        "order_disagreements": 0,
+        "two_to_24": 16777216
+      }
+    },
+    {
+      "claim": "the first failure of block-local binary32 exactness is at m = 116510",
+      "detail": "m=116510: 4S = 2^24+1, binary32 returns 4194304 instead of 16777217/4 (error -1/4)",
+      "tag": "MEASURED",
+      "value": {
+        "m_116509": {
+          "exact": true,
+          "exact_sum": "16777073/4",
+          "f32_accumulation": 4194268.25,
+          "f32_error": "0",
+          "four_S_numerator": 16777073,
+          "m": 116509,
+          "odd_part_of_4S": 16777073,
+          "representable_in_binary32": true
+        },
+        "m_116510": {
+          "exact": false,
+          "exact_sum": "16777217/4",
+          "f32_accumulation": 4194304.0,
+          "f32_error": "-1/4",
+          "four_S_numerator": 16777217,
+          "m": 116510,
+          "odd_part_of_4S": 16777217,
+          "representable_in_binary32": false
+        }
+      }
+    },
+    {
+      "claim": "the wire is 4.5 bits per element (4-bit codes + 1 E4M3 scale byte per 16 elements)",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "bits_per_element": 4.500336,
+        "elements": 1000000,
+        "sha256": "00bfc3d56643f9f0edc17e89b6234e82c646a89800bb8427ef243e1e5de729a9",
+        "wire_bytes": 562542
+      }
+    },
+    {
+      "claim": "the decode code*s_block*2^e is exact for every (code, scale) pair, so the replayed value is the transported value",
+      "detail": "",
+      "tag": "MEASURED",
+      "value": {
+        "inexact_binary32": 0,
+        "inexact_binary64": 0,
+        "pairs": 4064
+      }
+    },
+    {
+      "claim": "codec throughput of this Python harness (transport/serialize/replay), measured on this box",
+      "detail": "a host-Python codec measurement; it does NOT establish the replay-speedup claim (kill test K6), which needs the actual subset-replay pass",
+      "tag": "MEASURED",
+      "value": {
+        "elements": 200000,
+        "replay_seconds": 0.6511593420000281,
+        "serialize_seconds": 0.014100394000706729,
+        "transport_elements_per_second": 48007.69873344893,
+        "transport_seconds": 4.165998481003044,
+        "wire_bytes": 112542
+      }
+    }
+  ],
+  "seed": 20261229
+}
