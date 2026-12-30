@@ -278,10 +278,10 @@
       "tag": "MEASURED",
       "value": {
         "elements": 200000,
-        "replay_seconds": 0.6511593420000281,
-        "serialize_seconds": 0.014100394000706729,
-        "transport_elements_per_second": 48007.69873344893,
-        "transport_seconds": 4.165998481003044,
+        "replay_seconds": 0.6316167479963042,
+        "serialize_seconds": 0.013927441999840084,
+        "transport_elements_per_second": 50192.261432300205,
+        "transport_seconds": 3.9846780020016013,
         "wire_bytes": 112542
       }
     }

@@ -81,8 +81,8 @@ H. DECODE EXACTNESS  code * s_block * 2^e
 ==============================================================================
 I. CODEC THROUGHPUT  (host Python, this harness only)
 ==============================================================================
-  200000 elements: transport 4.166 s (48008 elements/s), serialize 0.014 s, replay 0.651 s
-  wire 112542 bytes = 4.5017 bits/element = 7.98 MB/s of payload written
+  200000 elements: transport 3.985 s (50192 elements/s), serialize 0.014 s, replay 0.632 s
+  wire 112542 bytes = 4.5017 bits/element = 8.08 MB/s of payload written
 
 ==============================================================================
 SUMMARY OF CERTIFIED RESULTS
